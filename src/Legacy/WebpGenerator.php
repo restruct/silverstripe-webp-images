@@ -29,7 +29,6 @@ final class WebpGenerator
 
     # 2.x had `private ?bool $enabledForNextGenerate`, the global one-shot flag behind
     # $Image.EnableWebP / DisableWebP; those are per image object now (WebpImages::setFlag()).
-    // private ?bool $enabledForNextGenerate = null;
 
     /**
      * Null (not set) leaves the decision to WebpImages.enabled. Was `bool $enabled = true` in 2.x.

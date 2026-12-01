@@ -21,6 +21,3 @@ SilverStripe\Assets\Image:
 
 # 2.x added webp to File.allowed_extensions; core already allows it (assets ^2 and ^3), in the
 # image app category too, so that entry is not repeated here.
-# SilverStripe\Assets\File:
-#   allowed_extensions:
-#     - webp
