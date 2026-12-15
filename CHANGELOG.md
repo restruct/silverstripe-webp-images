@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.2.0 (unreleased)
+
+### Added
+
+- `$Image.SignedPicture($policy)`: `$Image.Picture` with every `<source>` srcset and the `<img>`
+  fallback signed by restruct/silverstripe-signed-asset-urls (`AutoURL($policy)`), so a protected
+  image renders for visitors without a grant (#2). A public image renders exactly as `Picture`;
+  without signed-asset-urls it renders as `Picture`, unsigned. The fallback `<img>` is the module's
+  own tag (core's attributes, signed `src`). Output for a protected image is per visitor and
+  expires: keep it out of partial and other shared caches (README).
+- `$Image.Picture` is unchanged and stays unsigned, so its output is the same for every visitor.
+
 ## 3.1.0 (2026-11-09)
 
 ### Added

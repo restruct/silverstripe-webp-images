@@ -9,7 +9,8 @@ use SilverStripe\CMS\Model\SiteTree;
 /**
  * BROWSER-TEST FIXTURE ONLY - a published front-end page at /webpb-page whose controller
  * (WebpBPageController) renders seeded images through the module, and the seeded images:
- * a published jpeg (800 x 600), a published gif and a draft-only (protected) jpeg.
+ * a published jpeg (800 x 600), a published gif, a draft-only (protected) jpeg and a published
+ * jpeg restricted to logged-in users (protected, but served on a signed URL).
  *
  * Never loaded by a real install: it lives under tests/browser/, which carries a _manifest_exclude
  * marker, and the browser-test runner copies it into a scratch host's app/ before dev/build.
@@ -23,6 +24,7 @@ class WebpBPage extends SiteTree
     public const PHOTO = 'webpb/webpb-photo.jpg';
     public const GIF = 'webpb/webpb-anim.gif';
     public const DRAFT = 'webpb/webpb-draft.jpg';
+    public const RESTRICTED = 'webpb/webpb-restricted.jpg';
 
     public function requireDefaultRecords()
     {
@@ -31,6 +33,9 @@ class WebpBPage extends SiteTree
         $this->seed(self::PHOTO, 'jpg', true);
         $this->seed(self::GIF, 'gif', true);
         $this->seed(self::DRAFT, 'jpg', false);
+        # published, so signed-asset-urls serves it on a signature (it refuses unpublished files
+        # by default, check_published_status), and protected by its view restriction
+        $this->seed(self::RESTRICTED, 'jpg', true, 'LoggedInUsers');
 
         # The Files section only shows EXISTING thumbnails when browsing (asset-admin's
         # "assetadminopen" generator has Generates: false); make them, as an upload in the CMS
@@ -51,7 +56,7 @@ class WebpBPage extends SiteTree
     /**
      * An 800 x 600 test image drawn with GD (two colour blocks and some lines), stored once
      */
-    private function seed(string $filename, string $type, bool $publish): void
+    private function seed(string $filename, string $type, bool $publish, ?string $canViewType = null): void
     {
         if (Image::get()->filter('FileFilename', $filename)->exists()) {
             return;
@@ -68,6 +73,9 @@ class WebpBPage extends SiteTree
 
         $image = Image::create();
         $image->setFromString($content, $filename);
+        if ($canViewType) {
+            $image->CanViewType = $canViewType;
+        }
         $image->write();
         if ($publish) {
             $image->publishSingle();

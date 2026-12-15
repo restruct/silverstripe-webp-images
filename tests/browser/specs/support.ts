@@ -4,8 +4,9 @@ import { test as base, expect, type Locator, type Page } from '@playwright/test'
 //
 // Fixtures (tests/browser/fixtures/, copied into the scratch host by the runner):
 //  - /webpb-page: a front-end page rendering seeded images through the module, one per <section>;
-//  - webpb/webpb-photo.jpg (published, 800 x 600), webpb/webpb-anim.gif (published) and
-//    webpb/webpb-draft.jpg (draft only, so protected), drawn with GD at dev/build;
+//  - webpb/webpb-photo.jpg (published, 800 x 600), webpb/webpb-anim.gif (published),
+//    webpb/webpb-draft.jpg (draft only, so protected) and webpb/webpb-restricted.jpg (published,
+//    view restricted to logged-in users, so protected), drawn with GD at dev/build;
 //  - fixtures/_config/webpb.yml: picture_formats [avif, webp].
 
 /**

@@ -17,3 +17,9 @@ SS6_RECIPE="^6"
 SS6_PHP="8.3"
 SS6_PORT="8912"
 SS6_SRC_REF=""
+
+# SignedPicture signs through restruct/silverstripe-signed-asset-urls (a suggestion, not a
+# dependency), so the hosts install it; the spec compares it with the unsigned Picture.
+SS5_EXTRA_REQUIRE="restruct/silverstripe-signed-asset-urls:^1.4"
+SS6_EXTRA_REQUIRE="restruct/silverstripe-signed-asset-urls:^1.4"
+BROWSER_ENV="ASSET_SIGNING_SECRET=browser-test-only-0123456789abcdef0123456789abcdef"

@@ -258,6 +258,9 @@ jobs:
 
       - name: Build a host project
         # Same host shape as the test job (symlinked path repository), plus the analysers.
+        # signed-asset-urls too, as in the test job: SignedPicture calls its DBFile extension
+        # methods (AutoURL, requiresSignedURL) behind a hasMethod() check, and silverstan only
+        # knows them when the extension is installed and configured on DBFile.
         # cambis/silverstan resolves Silverstripe config and extensions from the host's manifest,
         # so it needs a host, not the module on its own. No database: analysis never boots the app.
         run: |
@@ -268,7 +271,8 @@ jobs:
             "name": "restruct/ci-host",
             "require": {
               "silverstripe/recipe-cms": "^6",
-              "restruct/silverstripe-webp-images": "*"
+              "restruct/silverstripe-webp-images": "*",
+              "restruct/silverstripe-signed-asset-urls": "^1.4"
             },
             "require-dev": {
               "phpstan/phpstan": "^2",

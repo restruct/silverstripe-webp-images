@@ -21,6 +21,7 @@ class WebpBPageController extends ContentController
         $gif = Image::get()->filter('FileFilename', WebpBPage::GIF)->first();
         # the draft-only image, as a CMS preview of an unpublished page would read it
         $draft = Versioned::get_by_stage(Image::class, Versioned::DRAFT)->filter('FileFilename', WebpBPage::DRAFT)->first();
+        $restricted = Image::get()->filter('FileFilename', WebpBPage::RESTRICTED)->first();
 
         $parts = [
             'webpb-auto' => $photo ? $photo->ScaleWidth(200)->forTemplate() : '',
@@ -28,6 +29,10 @@ class WebpBPageController extends ContentController
             'webpb-picture' => $photo ? (string) $photo->ScaleWidth(240)->Picture() : '',
             'webpb-gif' => $gif ? $gif->ScaleWidth(100)->forTemplate() : '',
             'webpb-draft' => $draft ? $draft->ScaleWidth(120)->forTemplate() : '',
+            # the restricted image as <picture>, unsigned (Picture) and signed (SignedPicture,
+            # which signs through restruct/silverstripe-signed-asset-urls, installed via targets.sh)
+            'webpb-restricted-picture' => $restricted ? (string) $restricted->ScaleWidth(160)->Picture() : '',
+            'webpb-restricted-signed' => $restricted ? (string) $restricted->ScaleWidth(160)->SignedPicture() : '',
         ];
         $body = '';
         foreach ($parts as $id => $html) {

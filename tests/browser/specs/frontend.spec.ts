@@ -70,3 +70,42 @@ test('a draft image variant is a protected WebP, served to the CMS user only', a
     expect(res.status(), 'not served without the CMS session').not.toBe(200);
     await anon.close();
 });
+
+// $Image.Picture vs $Image.SignedPicture on a protected image (published, view restricted to
+// logged-in users), for a visitor who is not logged in. Picture stays unsigned (cache-safe), so every URL in it fails for that visitor;
+// SignedPicture signs each <source> and the <img> through signed-asset-urls, so they all load.
+test('a protected image: SignedPicture loads for an anonymous visitor, Picture does not', async ({ page }) => {
+    const anon = await page.context().browser()!.newContext({ storageState: { cookies: [], origins: [] } });
+    const anonPage = await anon.newPage();
+    const response = await anonPage.goto('/webpb-page');
+    expect(response?.status()).toBe(200);
+
+    // every URL of a <picture>: the source srcsets, then the <img> src
+    const urlsOf = (id: string) =>
+        anonPage.locator(`#${id}`).evaluate((el) => [
+            ...Array.from(el.querySelectorAll('source')).map((s) => ({ url: s.getAttribute('srcset')!, type: s.getAttribute('type')! })),
+            ...Array.from(el.querySelectorAll('img')).map((i) => ({ url: i.getAttribute('src')!, type: 'image/jpeg' })),
+        ]);
+
+    const signed = await urlsOf('webpb-restricted-signed');
+    // AVIF is configured first (fixture config) but only present when GD/Imagick can encode it
+    expect([3, 2]).toContain(signed.length);
+    expect(signed[signed.length - 2].type).toBe('image/webp');
+    for (const { url, type } of signed) {
+        expect(url, 'signed').toMatch(/^\/signed-asset\/.+\?s=[^&]+&e=\d+/);
+        const res = await anon.request.get(new URL(url, anonPage.url()).toString());
+        expect(res.status(), url).toBe(200);
+        expect((res.headers()['content-type'] ?? '').split(';')[0], url).toBe(type);
+    }
+    // the browser decoded the fallback <img> (or the source it picked) at the variant size
+    expect(await naturalSize(anonPage.locator('#webpb-restricted-signed img'))).toEqual({ width: 160, height: 120 });
+
+    const unsigned = await urlsOf('webpb-restricted-picture');
+    expect(unsigned.length).toBe(signed.length);
+    for (const { url } of unsigned) {
+        expect(url, 'not signed').not.toContain('/signed-asset/');
+        const res = await anon.request.get(new URL(url, anonPage.url()).toString());
+        expect(res.status(), `${url}: protected, so not found for this visitor`).toBe(404);
+    }
+    await anon.close();
+});
