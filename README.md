@@ -153,6 +153,7 @@ and so on renders a WebP. In templates:
 | `$Image.EnableWebP` | the original, converted (also overrides `enabled`, `convert_in_cms`) |
 | `$Image.ScaleWidth(400).Picture` | `<picture>` with `<source>`s and the JPEG/PNG `<img>` |
 | `$Image.Picture` | the same, at the original size |
+| `$Image.ScaleWidth(400).SignedPicture('m')` | the same, with signed URLs for a protected image (see [below](#signedpicture-picture-for-protected-images)) |
 
 `$Image.ScaleWidth(400).Picture` renders:
 
@@ -191,8 +192,42 @@ and `MaskedURL` give a signed URL for the WebP variant, under the same rules as 
 (resized images only by default, `DisableWebP` and `rewrite_urls` honoured). Public images keep
 their plain WebP URL. Nothing to configure; neither module requires the other.
 
-`$Image.Picture` does not sign its sources yet, so on a protected image its URLs fail for visitors
-without a grant ([#2](https://github.com/restruct/silverstripe-webp-images/issues/2)).
+`$Image.Picture` never signs: on a protected image its URLs fail (404) for visitors without a
+grant. That is on purpose, so its output stays the same for every visitor and safe for any cache.
+For protected images use `SignedPicture`, below.
+
+### SignedPicture: `<picture>` for protected images
+
+```ss
+$Image.ScaleWidth(400).SignedPicture
+$Image.ScaleWidth(400).SignedPicture('m')
+```
+
+`SignedPicture($policy)` renders the same `<picture>` as `Picture`, but for a protected image every
+`<source>` srcset and the `<img>` fallback are signed URLs from signed-asset-urls' `AutoURL`, so
+visitors without a grant get the image too. `$policy` is passed to `AutoURL` as is: a policy name
+from `AssetUrlSigningService.policies` (`'ss'`, `'m'`, ...) or a TTL in seconds; empty uses that
+module's defaults.
+
+- **A public image** renders exactly as `Picture` (`AutoURL` gives public files their plain URL).
+- **Without signed-asset-urls** installed, `SignedPicture` renders exactly as `Picture`, unsigned,
+  so a protected image fails for visitors without a grant, as with `Picture`.
+- **The `<img>` fallback** is this module's own tag, because core's image template always uses the
+  unsigned URL: core's attributes (`width`, `height`, `alt`, `loading`, and anything added with
+  `setAttribute()` or an `updateAttributes` extension), with the signed `src` of the image in its
+  own format. It goes through the same `Picture.ss` template as `Picture`.
+- **Draft images:** signed-asset-urls serves only published files to a signature by default
+  (`check_published_status`), so a signed URL for a draft-only image still fails for anonymous
+  visitors. The case it is made for is a published image restricted to some visitors
+  (`CanViewType`).
+
+> **Never cache `SignedPicture` output in a shared cache.** For a protected image the markup is
+> per visitor: its signatures expire (and with a session-bound policy such as `'ss'` belong to one
+> session), and whoever is served a cached copy gets the image without a grant of their own. Keep
+> it out of `<% cached %>` partial caches and any other cache shared between visitors or kept past
+> the signatures' lifetime. signed-asset-urls caps the page's own `Cache-Control` to the URLs it
+> signed (`auto_cache_headers`, on by default); a partial cache bypasses that. `Picture` has none
+> of this, so use `SignedPicture` only where the image can be protected.
 
 ## Upgrading from wedevelopnl/silverstripe-webp-images 2.x
 
